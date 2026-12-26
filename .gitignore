@@ -1,0 +1,26 @@
+# ملفات البيانات ممنوع تترفع
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.xlsm
+*.ods
+*.json
+*.pdf
+*.zip
+data/
+backup/
+private/
+fixtures/
+# أسرار
+.env*
+client_secret*
+credentials*
+token*
+*.pem
+*.key
+# نظام
+.DS_Store
+.vscode/
+.idea/
+node_modules/
