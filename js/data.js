@@ -1,4 +1,4 @@
-/* قراءة الشيت (قراءة فقط) وتحويله لجداول. الأرقام المعروضة هي خلايا الشيت المحسوبة نفسها،
+/* قراءة الشيت وتحويله لجداول. الأرقام المعروضة هي خلايا الشيت المحسوبة نفسها،
    وchecks() بتعيد الحساب من السجل علشان تكشف أي تعارض من غير ما تصلحه. */
 const TABS = {
   summary: ['ملخص العهدة', 'A1:D'], moves: ['حركة العهدة', 'A1:O'], purchases: ['مشتريات الوحدات', 'A1:K'],
@@ -106,16 +106,17 @@ function checks(d) {
   return L;
 }
 
+function httpError(status) {
+  const msg = { 400: 'اسم تابة في الشيت اتغير، أو الطلب غلط.', 401: 'جلسة الدخول انتهت. سجل دخولك تاني.', 403: 'الحساب ده مالوش صلاحية على الشيت، أو Google Sheets API مش متفعلة في المشروع.', 404: 'الشيت مش موجود أو الحساب ده مش شايفه.', 429: 'طلبات كتير على جوجل. استنى دقيقة وجرّب تاني.' }[status] || 'خطأ من جوجل رقم ' + status;
+  return Object.assign(new Error(msg), { status });
+}
 async function fetchSheet(token, signal) {
   const ids = Object.keys(TABS), q = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER', majorDimension: 'ROWS' });
   ids.forEach(k => q.append('ranges', `'${TABS[k][0]}'!${TABS[k][1]}`));
   let r;
-  try { r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values:batchGet?${q}`, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'omit', signal }); }
+  try { r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId()}/values:batchGet?${q}`, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'omit', signal }); }
   catch (e) { if (e.name === 'AbortError') throw e; throw new Error('مفيش اتصال بالإنترنت أو جوجل مش بترد.'); }
-  if (!r.ok) {
-    const msg = { 400: 'اسم تابة في الشيت اتغير، أو الطلب غلط.', 401: 'جلسة الدخول انتهت. سجل دخولك تاني.', 403: 'الحساب ده مالوش صلاحية على الشيت، أو Google Sheets API مش متفعلة في المشروع.', 404: 'الشيت مش موجود أو الحساب ده مش شايفه.', 429: 'طلبات كتير على جوجل. استنى دقيقة وجرّب تاني.' }[r.status] || 'خطأ من جوجل رقم ' + r.status;
-    throw Object.assign(new Error(msg), { status: r.status });
-  }
+  if (!r.ok) throw httpError(r.status);
   const j = await r.json();
   return parse(Object.fromEntries(ids.map((k, i) => [k, j.valueRanges[i].values || []])));
 }

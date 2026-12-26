@@ -23,8 +23,8 @@ const Auth = {
         client_id: CONFIG.CLIENT_ID, scope: CONFIG.SCOPE, include_granted_scopes: false,
         callback: r => {
           const w = this.waiting; this.waiting = null; if (!w) return;
-          if (r.error) return w.rej(new Error(r.error === 'access_denied' ? 'الدخول اترفض. لازم توافق على صلاحية قراءة الشيت.' : 'جوجل رفضت الدخول: ' + r.error));
-          if (!google.accounts.oauth2.hasGrantedAllScopes(r, CONFIG.SCOPE)) return w.rej(new Error('لازم تعلّم على صلاحية «عرض جداول بيانات Google» وانت بتسجل.'));
+          if (r.error) return w.rej(new Error(r.error === 'access_denied' ? 'الدخول اترفض. لازم توافق على صلاحية جداول بيانات Google.' : 'جوجل رفضت الدخول: ' + r.error));
+          if (!google.accounts.oauth2.hasGrantedAllScopes(r, CONFIG.SCOPE)) return w.rej(new Error('لازم تعلّم على صلاحية جداول بيانات Google وانت بتسجل.'));
           this.token = r.access_token; this.expires = Date.now() + Number(r.expires_in) * 1000; w.res();
         },
         error_callback: e => {

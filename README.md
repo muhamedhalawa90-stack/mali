@@ -1,6 +1,6 @@
 # مالي
 
-موقع لمتابعة العهدة. بيقرا Google Sheet خاص، **قراءة فقط**، وبعد تسجيل الدخول بجوجل بس.
+موقع لمتابعة العهدة. بيقرا Google Sheet خاص بعد تسجيل الدخول بجوجل، وبيضيف ويعدل عمليات للي ليه صلاحية تعديل على الشيت.
 
 ## الخصوصية
 
@@ -9,13 +9,20 @@
 - مفيش client secret. الـ Client ID قيمة عامة، ومربوطة برابط الموقع بس.
 - مفتاح الدخول في ذاكرة الصفحة فقط. تحديث الصفحة أو قفلها أو الخروج بيمسحه.
 
+## الكتابة في الشيت
+
+- أعمدة الإدخال الـ8 في تابة الحركة بس. أعمدة المعادلات مش بتتكتب، ومفيش مسح صفوف.
+- قبل الحفظ الموقع بيقرا الصف تاني، ولو اتغير بيرفض. وبعد الحفظ بيراجع اللي اتكتب.
+- النسخة التجريبية: حط رقمها في `TEST_SHEET_ID` وافتح الموقع بـ `?test`.
+- الكتابة على الأصلي بتتفتح بـ `WRITE_LIVE: true`.
+
 ## تفعيل الدخول (مرة واحدة)
 
 1. افتح <https://console.cloud.google.com/projectcreate> واعمل مشروع باسم `mali`، واتأكد إنه المختار فوق.
 2. افتح <https://console.cloud.google.com/apis/library/sheets.googleapis.com> واضغط **Enable**.
 3. افتح <https://console.cloud.google.com/auth/overview> واضغط **Get started**: اسم التطبيق `Mali`، وإيميلك، و **Audience: External**، وبعدين **Create**.
 4. من **Audience**، تحت **Test users**، اضغط **Add users** وضيف كل إيميل هيدخل الموقع. سيب الحالة **Testing**.
-5. من **Data access** اضغط **Add or remove scopes** وضيف `https://www.googleapis.com/auth/spreadsheets.readonly` بس، وبعدين **Save**.
+5. من **Data access** اضغط **Add or remove scopes** وضيف `https://www.googleapis.com/auth/spreadsheets` بس، وبعدين **Save**.
 6. من **Clients** اضغط **Create client**:
    - النوع: **Web application**
    - **Authorized JavaScript origins**: `https://muhamedhalawa90-stack.github.io` (من غير `/mali/` ومن غير شرطة في الآخر)
@@ -26,4 +33,4 @@
 
 ## إضافة شخص
 
-شارك الشيت معاه **Viewer** من Google Sheets، وضيفه في **Test users**. الاتنين لازم.
+شارك الشيت معاه من Google Sheets (**Viewer** للمشاهدة أو **Editor** للإضافة والتعديل)، وضيفه في **Test users**. الاتنين لازم.
