@@ -6,8 +6,8 @@ const CONFIG = {
   SHEET_ID: '1xUT9a7N2WAQLu9P2NcA19EJOJKuz76reVOUG9umuz2E',
   // نسخة تجريبية من الشيت: بتفتح بإضافة ?test لآخر رابط الموقع
   TEST_SHEET_ID: '1W_NFY4xWII9opCz7P6IjE0KwcEs30TRhXXbDNpplFZU',
-  // الكتابة على الشيت الأصلي مقفولة لحد ما الإضافة والتعديل يتجربوا على النسخة التجريبية
-  WRITE_LIVE: false,
+  // الكتابة على الشيت الأصلي مفتوحة بعد تجربة النسخة. false بيقفلها.
+  WRITE_LIVE: true,
   SCOPE: 'https://www.googleapis.com/auth/spreadsheets',
   TIMEZONE: 'Africa/Cairo',
 };
