@@ -102,13 +102,13 @@ function checks(d) {
   const gaps = unitGaps(d);
   add('منصرف الوحدات من العهدة = إجمالي المشتريات', d.buy.custody, d.buy.total, 'money', gaps.length ? gaps.map(g => ({ t: g.name, href: '#/unit/' + d.units.findIndex(u => u.name === g.name) })) : '#/buys');
   const fee = L.at(-1); if (!fee.ok && fee.a != null && fee.b != null && isFee(fee.a, fee.b)) fee.ok = fee.fee = true;
-  const n = (t, moves, buys = []) => add(t, 0, moves.length + buys.length, 'count', [...(moves.length ? [{ t: 'افتح العمليات', href: '#/ops/' + rowsRef(moves) }] : []), ...(buys.length ? [{ t: 'افتح المشتريات', href: '#/buys/' + rowsRef(buys) }] : [])]);
+  const n = (t, moves, buys = [], home = '#/ops') => add(t, 0, moves.length + buys.length, 'count', !moves.length && !buys.length ? home : [...(moves.length ? [{ t: 'افتح العمليات', href: '#/ops/' + rowsRef(moves) }] : []), ...(buys.length ? [{ t: 'افتح المشتريات', href: '#/buys/' + rowsRef(buys) }] : [])]);
   const known = r => d.units.some(u => u.name === txt(r[C.unit]));
   const lost = out.filter(r => txt(r[C.unit]) && !known(r)); add('عمليات وحدات اسمها مش في قائمة المنشآت', 0, d.unmatched, 'count', d.unmatched ? (lost.length ? '#/ops/' + rowsRef(lost) : '#/units') : '#/units');
   n('عمليات فيها مبلغ من غير حالة وارد أو صادر', d.moves.filter(r => txt(r[C.amount]) && ![IN, OUT].includes(txt(r[C.status]))));
   n('عمليات أو مشتريات مبلغها مش رقم', d.moves.filter(r => txt(r[C.status]) && num(r[C.amount]) == null), d.purchases.filter(r => num(r[B.amount]) == null));
   n('عمليات أو مشتريات من غير تاريخ صحيح', d.moves.filter(r => !r._iso), d.purchases.filter(r => !r._iso));
-  n('مشتريات لمنشأة مش في القائمة', [], d.purchases.filter(r => !d.units.some(u => u.name === txt(r[B.unit]))));
+  n('مشتريات لمنشأة مش في القائمة', [], d.purchases.filter(r => !d.units.some(u => u.name === txt(r[B.unit]))), '#/buys');
   add(`صفوف بعد الصف ${LAST_ROW} (معادلات الشيت مش بتحسبها)`, 0, d.beyond, 'count', '#/ops');
   return L;
 }

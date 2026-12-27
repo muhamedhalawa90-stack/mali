@@ -74,7 +74,7 @@ function supPage(i, sub, keep) {
     + (sum ? barChart(sum[0], t.rows.map(r => ({ name: label.map(k => r[k]).filter(Boolean).join(' – ') || `صف ${r._row}`, value: num(r[sum[0]]) || 0, href: `#/sup/${i}/r${r._row}` }))) : '');
   main.innerHTML = head(t.title, 'من شيت الموردين، قراءة بس. التعديل من الشيت نفسه.', `<a class="btn ghost" href="${sheetLink(CONFIG.SUPPLIERS_ID, t.gid)}" target="_blank" rel="noopener noreferrer">${icon('pen')}افتح في الشيت</a>`)
     + (BOOK.error ? `<p class="note">${esc(BOOK.error)} المعروض آخر نسخة اتسحبت.</p>` : '') + (charts ? `<div class="charts">${charts}</div>` : '')
-    + listPage(id, { rows: t.rows, cols: t.cols, only, all: '#/sup/' + i, sheet: [CONFIG.SUPPLIERS_ID, t.gid], filters: facets.slice(0, 4).map(f => [f.n, f.n]), none: 'التابة دي فاضية في الشيت.',
+    + listPage(id, { rows: t.rows, cols: t.cols, open: r => `#/sup/${i}/r${r._row}`, only, all: '#/sup/' + i, sheet: [CONFIG.SUPPLIERS_ID, t.gid], filters: facets.slice(0, 4).map(f => [f.n, f.n]), none: 'التابة دي فاضية في الشيت.',
       sum: tel ? l => { const w = l.filter(r => (r[tel] || '').split('/').some(x => isPhone(x))).length; return kpi('موردين في النتائج', l.length, '', 'truck') + kpi('ليهم رقم', w, '', 'good', 'good') + kpi('من غير رقم', l.length - w, '', 'warn', l.length - w ? 'warn' : ''); } : null });
   drawList();
 }

@@ -146,3 +146,4 @@ dialog .kv{margin-top:8px}dialog .kv dd{text-align:end;overflow-wrap:anywhere;mi
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:14.5px;max-width:calc(100vw - 28px);width:max-content}
 @media(max-width:640px){.top{gap:7px}.gsearch{flex-basis:80px}.icon-btn{width:38px}}@media print{dialog,#toast,.testbar{display:none!important}}
 .btn.sm{white-space:nowrap}
+tr.go{cursor:pointer}.record{margin-bottom:16px}.record .kv{white-space:pre-line}

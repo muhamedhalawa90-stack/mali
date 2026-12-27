@@ -36,17 +36,21 @@ const kpi = (label, value, sub, ic, tone = '', href = '') => `<${href ? `a href=
 const head = (t, s, x = '') => `<div class="phead"><div><h1>${esc(t)}</h1><p>${esc(s)}</p></div>${x}</div>`;
 const empty = (t, s) => `<div class="empty">${icon('list')}<b>${esc(t)}</b><p>${esc(s)}</p></div>`;
 const ops = n => n === 1 ? 'عملية واحدة' : n === 2 ? 'عمليتين' : n >= 3 && n <= 10 ? `${n} عمليات` : `${n || 0} عملية`;
-const plainTable = (cols, rows) => `<div class="scroll"><table class="data"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(cols[i])}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+/* hrefs: لينك لكل صف بيتفتح من أي مكان فاضي فيه */
+const rowAttr = h => h ? ` class="go" data-href="${esc(h)}"` : '';
+const plainTable = (cols, rows, hrefs = []) => `<div class="scroll"><table class="data"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, n) => `<tr${rowAttr(hrefs[n])}>${r.map((c, i) => `<td data-l="${esc(cols[i])}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const tableCard = (title, body) => `<section class="card tablecard"><header><h3>${title}</h3></header>${body}</section>`;
 
 /* ---------- جدول ببحث وفلترة وترتيب ---------- */
-const MOVE_COLS = [[C.date, 'date'], [C.time, 'time'], [C.amount, 'money'], [C.status, 'status'], [C.who], [C.why, 'long'], [C.cat, 'cat', 'التصنيف'], [C.unit, 'unit', 'المنشأة'], [C.via], [C.left, 'money', 'المتبقي بعدها'], [C.notes]];
-const BUY_COLS = [[B.date, 'date'], [B.unit, 'unit'], [B.item, 'long'], [B.qty, 'num'], [B.amount, 'money'], [B.cat], [B.detail], [B.supplier], [B.notes]];
+const MOVE_COLS = [[C.date, 'date'], [C.time, 'time'], [C.amount, 'money'], [C.status, 'status'], [C.who, 'who'], [C.why, 'long'], [C.cat, 'cat', 'التصنيف'], [C.unit, 'unit', 'المنشأة'], [C.via], [C.left, 'money', 'المتبقي بعدها'], [C.notes]];
+const BUY_COLS = [[B.date, 'date'], [B.unit, 'unit'], [B.item, 'long'], [B.qty, 'num'], [B.amount, 'money'], [B.cat], [B.detail], [B.supplier, 'seller'], [B.notes]];
+const whoLink = n => '#/ops/w-' + encodeURIComponent(n), sellerLink = n => '#/buys/s-' + encodeURIComponent(n);
 const shown = (r, [k, t]) => t === 'date' ? (r._iso ? fmtDate(r._iso) : txt(r[k])) : t === 'time' ? timeOf(r[k]) : t === 'money' && num(r[k]) != null ? money(r[k]) : t === 'iso' && r[k] ? fmtDate(r[k]) : t === 'plain' && num(r[k]) != null ? r[k].toLocaleString('en-US') : txt(r[k]);
 function cell(r, col) {
   const [k, t] = col, v = shown(r, col), l = t === 'unit' ? unitLink(v) : t === 'cat' ? catLink(v) : '';
   if (!v) return '<span class="nil">–</span>';
   if (l) return `<a href="${l}">${esc(v)}</a>`;
+  if (t === 'who' || t === 'seller') return to(t === 'who' ? whoLink(v) : sellerLink(v), esc(v));
   if (t === 'status') return `<span class="badge ${v === IN ? 'good' : v === OUT ? 'info' : 'warn'}">${icon(v === IN ? 'down' : v === OUT ? 'up' : 'warn')}${esc(v)}</span>`;
   if (t === 'pic') return r._url[k] ? `<a href="${esc(r._url[k])}" target="_blank" rel="noopener noreferrer">افتح الصورة</a>` : esc(v);
   if (t === 'web') return `<a dir="ltr" href="${esc(/^https?:/.test(v) ? v : 'https://' + v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`;
@@ -56,8 +60,17 @@ function cell(r, col) {
   return esc(v);
 }
 let LIST = null;
+/* صفحة سجل واحد: كل خاناته، ومكان تعديله */
+function recordHTML(r, cfg) {
+  const btns = [cfg.edit && canWrite() ? `<button type="button" class="btn" data-edit="${r._row}">${icon('pen')}تعديل</button>` : '', cfg.sheet ? `<a class="btn ghost" href="${sheetLink(cfg.sheet[0], cfg.sheet[1], r._row)}" target="_blank" rel="noopener noreferrer">${icon('list')}${cfg.edit ? 'افتح في الشيت' : 'تعديل في الشيت'}</a>` : '', `<a class="btn ghost" href="${esc(cfg.all)}">عرض الكل</a>`].join('');
+  return `<section class="card record"><header><h3>بيانات السجل <small>صف ${r._row} في الشيت</small></h3><div>${btns}</div></header><dl class="kv">${cfg.cols.map(c => `<div><dt>${esc(c[2] || c[0])}</dt><dd>${cell(r, c)}</dd></div>`).join('')}</dl></section>`;
+}
 function listPage(id, cfg) {
   let note = '';
+  if (cfg.only?.size === 1) {
+    const r = cfg.rows.find(r => cfg.only.has(r._row)); LIST = null;
+    return r ? recordHTML(r, cfg) : empty('السجل ده مش موجود', 'ممكن يكون اتنقل في الشيت. دوس تحديث أو ارجع للقائمة.') + `<p class="note">${to(cfg.all, 'عرض الكل')}</p>`;
+  }
   if (cfg.only) {
     const rows = cfg.rows.filter(r => cfg.only.has(r._row)); id += '-only' + [...cfg.only].join('-');
     note = `<p class="note">${rows.length ? `معروض ${rows.length === 1 ? 'سجل واحد' : rows.length + ' سجلات'} بس (${rows.length === 1 ? 'صف' : 'صفوف'} ${rows.map(r => r._row).join('، ')} في الشيت).` : 'السجل ده مابقاش موجود في مكانه في الشيت.'} ${to(cfg.all, 'عرض الكل')}</p>`;
@@ -80,8 +93,8 @@ function filtered({ rows, cols, st }) {
 function drawList() {
   const box = $('#res'); if (!box || !LIST) return;
   const { st, rows, cols, sum } = LIST, edit = LIST.edit && canWrite(), list = filtered(LIST), PAGE = 25, pages = Math.max(1, Math.ceil(list.length / PAGE)); st.page = Math.min(st.page, pages);
-  const used = cols.filter(([k]) => rows.some(r => txt(r[k]))), part = list.slice((st.page - 1) * PAGE, st.page * PAGE);
-  box.innerHTML = `${sum ? `<div class="kpis">${sum(list)}</div>` : ''}<section class="card tablecard"><header><h3>السجلات <small>${list.length}${list.length < rows.length ? ` من ${rows.length}` : ''}</small></h3></header>${list.length ? `<div class="scroll"><table class="data"><thead><tr>${used.map(([k, , l]) => `<th aria-sort="${st.sort[0] === k ? (st.sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${esc(k)}">${esc(l || k)}</button></th>`).join('')}${edit ? '<th>تعديل</th>' : ''}${LIST.sheet ? '<th>الشيت</th>' : ''}</tr></thead><tbody>${part.map(r => `<tr>${used.map(c => { const h = cell(r, c); return `<td data-l="${esc(c[2] || c[0])}"${c[1] === 'long' ? ' class="long"' : ''}${txt(r[c[0]]) ? '' : ' data-nil'}>${h}</td>`; }).join('')}${edit ? `<td data-l=""><button type="button" class="btn ghost sm" data-edit="${r._row}">${icon('pen')}تعديل</button></td>` : ''}${LIST.sheet ? `<td data-l=""><a class="btn ghost sm" href="${sheetLink(LIST.sheet[0], LIST.sheet[1], r._row)}" target="_blank" rel="noopener noreferrer">افتح الصف</a></td>` : ''}</tr>`).join('')}</tbody></table></div>${pages > 1 ? `<footer class="pager"><button class="btn ghost" data-page="${st.page - 1}" ${st.page < 2 ? 'disabled' : ''}>السابق</button><span>صفحة ${st.page} من ${pages}</span><button class="btn ghost" data-page="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>التالي</button></footer>` : ''}` : empty('مفيش نتائج', 'جرّب كلمة تانية أو امسح الفلاتر.')}</section>`;
+  const used = cols.filter(([k]) => rows.some(r => txt(r[k]))), open = LIST.open, main1 = used.find(c => c[1] === 'long') || used.find(c => !c[1]) || used[0], part = list.slice((st.page - 1) * PAGE, st.page * PAGE);
+  box.innerHTML = `${sum ? `<div class="kpis">${sum(list)}</div>` : ''}<section class="card tablecard"><header><h3>السجلات <small>${list.length}${list.length < rows.length ? ` من ${rows.length}` : ''}</small></h3></header>${list.length ? `<div class="scroll"><table class="data"><thead><tr>${used.map(([k, , l]) => `<th aria-sort="${st.sort[0] === k ? (st.sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${esc(k)}">${esc(l || k)}</button></th>`).join('')}${edit ? '<th>تعديل</th>' : ''}${LIST.sheet ? '<th>الشيت</th>' : ''}</tr></thead><tbody>${part.map(r => `<tr${rowAttr(open && open(r))}>${used.map(c => { let h = cell(r, c); if (open && c === main1 && txt(r[c[0]]) && !h.startsWith('<a')) h = to(open(r), h); return `<td data-l="${esc(c[2] || c[0])}"${c[1] === 'long' ? ' class="long"' : ''}${txt(r[c[0]]) ? '' : ' data-nil'}>${h}</td>`; }).join('')}${edit ? `<td data-l=""><button type="button" class="btn ghost sm" data-edit="${r._row}">${icon('pen')}تعديل</button></td>` : ''}${LIST.sheet ? `<td data-l=""><a class="btn ghost sm" href="${sheetLink(LIST.sheet[0], LIST.sheet[1], r._row)}" target="_blank" rel="noopener noreferrer">افتح الصف</a></td>` : ''}</tr>`).join('')}</tbody></table></div>${pages > 1 ? `<footer class="pager"><button class="btn ghost" data-page="${st.page - 1}" ${st.page < 2 ? 'disabled' : ''}>السابق</button><span>صفحة ${st.page} من ${pages}</span><button class="btn ghost" data-page="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>التالي</button></footer>` : ''}` : empty('مفيش نتائج', 'جرّب كلمة تانية أو امسح الفلاتر.')}</section>`;
   fitScroll();
 }
 const moveSum = l => { const o = l.filter(r => txt(r[C.status]) === OUT), i = l.filter(r => txt(r[C.status]) === IN); return kpi('المصروف في النتائج', egp(total(o, C.amount)), ops(o.length), 'up') + kpi('الوارد في النتائج', egp(total(i, C.amount)), ops(i.length), 'down'); };
@@ -116,8 +129,8 @@ function catPage(i) {
   const c = DATA.cats[i]; if (!c) return missing();
   const rows = spend(DATA).filter(r => txt(r[C.cat]) === c.name), other = spend(DATA).filter(r => txt(r[C.cat]) !== c.name && norm(r[C.who]).includes(norm(c.name)));
   main.innerHTML = head(c.name, 'العمليات اللي الشيت مصنفها تحت البند ده') + `<div class="kpis">${kpi('الإجمالي', egp(c.total), pct(c.total || 0, DATA.out) + ' من المصروف', 'wallet')}${kpi('عدد العمليات', c.count ?? '–', '', 'list')}${kpi('مصروف الشهر الحالي', egp(total(rows.filter(r => r._iso.slice(0, 7) === todayISO().slice(0, 7)), C.amount)), monthName(todayISO().slice(0, 7)), 'calendar')}</div>`
-    + listPage('cat' + i, { rows, edit: true, cols: MOVE_COLS.filter(x => x[1] !== 'cat'), date: C.date, filters: [[C.unit, 'المنشأة'], [C.via, 'نوع التحويل']] })
-    + (other.length ? tableCard(`عمليات تانية اسم الحساب فيها «${esc(c.name)}» <small>${ops(other.length)} بإجمالي ${money(total(other, C.amount))} ج.م، ومش داخلة في الإجمالي اللي فوق لأن الشيت مصنفها في بند تاني</small>`, plainTable([C.date, C.amount, C.who, C.why, 'التصنيف'], other.map(r => [[C.date, 'date'], [C.amount, 'money'], [C.who], [C.why], [C.cat, 'cat']].map(x => x[0] === C.why ? to('#/ops/r' + r._row, cell(r, x)) : cell(r, x))))) : '');
+    + listPage('cat' + i, { rows, edit: true, open: r => '#/ops/r' + r._row, cols: MOVE_COLS.filter(x => x[1] !== 'cat'), date: C.date, filters: [[C.unit, 'المنشأة'], [C.via, 'نوع التحويل']] })
+    + (other.length ? tableCard(`عمليات تانية اسم الحساب فيها «${esc(c.name)}» <small>${ops(other.length)} بإجمالي ${money(total(other, C.amount))} ج.م، ومش داخلة في الإجمالي اللي فوق لأن الشيت مصنفها في بند تاني</small>`, plainTable([C.date, C.amount, C.who, C.why, 'التصنيف'], other.map(r => [[C.date, 'date'], [C.amount, 'money'], [C.who], [C.why], [C.cat, 'cat']].map(x => x[0] === C.why ? to('#/ops/r' + r._row, cell(r, x)) : cell(r, x))), other.map(r => '#/ops/r' + r._row))) : '');
   drawList();
 }
 function unitsPage() {
@@ -125,27 +138,29 @@ function unitsPage() {
   const known = new Set(DATA.units.map(u => u.name)), lost = spend(DATA).filter(r => txt(r[C.unit]) && !known.has(txt(r[C.unit])));
   const sec = k => {
     const all = DATA.units.map((u, i) => ({ ...u, i })).filter(u => u.kind === k), rows = all.filter(u => (st.all || q || u.count) && norm(u.name).includes(q)).sort((a, b) => (b.total || 0) - (a.total || 0));
-    return tableCard(`${KIND[k]} <small>${money(all.reduce((a, u) => a + (u.total || 0), 0))} ج.م</small>`, rows.length ? plainTable(['المنشأة', 'إجمالي المنصرف', 'عدد العمليات', 'متوسط العملية'], rows.map(u => [`<a href="#/unit/${u.i}">${esc(u.name)}</a>`, `<bdi class="n">${money(u.total)}</bdi>`, u.count ?? '–', `<bdi class="n">${money(u.extra)}</bdi>`])) : `<p class="none">${q ? 'مفيش اسم مطابق.' : 'مفيش مصروف مسجل لسه.'}</p>`);
+    return tableCard(`${KIND[k]} <small>${money(all.reduce((a, u) => a + (u.total || 0), 0))} ج.م</small>`, rows.length ? plainTable(['المنشأة', 'إجمالي المنصرف', 'عدد العمليات', 'متوسط العملية'], rows.map(u => [`<a href="#/unit/${u.i}">${esc(u.name)}</a>`, `<bdi class="n">${money(u.total)}</bdi>`, u.count ?? '–', `<bdi class="n">${money(u.extra)}</bdi>`]), rows.map(u => '#/unit/' + u.i)) : `<p class="none">${q ? 'مفيش اسم مطابق.' : 'مفيش مصروف مسجل لسه.'}</p>`);
   };
-  $('#ures').innerHTML = ['unit', 'store', 'branch'].map(sec).join('') + (lost.length ? tableCard('أسماء مش في قائمة المنشآت', plainTable([C.date, C.amount, C.unit, C.why], lost.map(r => [[C.date, 'date'], [C.amount, 'money'], [C.unit], [C.why]].map(x => x[0] === C.why ? to('#/ops/r' + r._row, cell(r, x)) : cell(r, x))))) : '');
+  $('#ures').innerHTML = ['unit', 'store', 'branch'].map(sec).join('') + (lost.length ? tableCard('أسماء مش في قائمة المنشآت', plainTable([C.date, C.amount, C.unit, C.why], lost.map(r => [[C.date, 'date'], [C.amount, 'money'], [C.unit], [C.why]].map(x => x[0] === C.why ? to('#/ops/r' + r._row, cell(r, x)) : cell(r, x))), lost.map(r => '#/ops/r' + r._row))) : '');
   fitScroll();
 }
 function unitPage(i) {
   const u = DATA.units[i]; if (!u) return missing();
   const buys = DATA.purchases.filter(r => txt(r[B.unit]) === u.name), sum = total(buys, B.amount), gap = (cents(u.total) - cents(sum)) / 100, fee = isFee(u.total, sum);
-  main.innerHTML = `<a class="crumb" href="#/units">كل المنشآت</a>` + head(u.name, KIND[u.kind]) + `<div class="kpis">${kpi('المنصرف من العهدة', egp(u.total), ops(u.count), 'up')}${kpi('المشتريات المسجلة', egp(sum), ops(buys.length), 'cart')}${kpi('الفرق', egp(gap), fee ? 'فروقات تحويل' : gap ? 'المنصرف − المشتريات' : 'متطابق', 'shield', gap && !fee ? 'warn' : 'good')}</div>`
-    + (buys.length ? tableCard('المشتريات', plainTable(BUY_COLS.map(c => c[2] || c[0]), buys.map(r => BUY_COLS.map(c => c[0] === B.item && txt(r[B.item]) ? to('#/buys/r' + r._row, cell(r, c)) : cell(r, c))))) : '')
-    + '<h2 class="sub">حركة العهدة</h2>' + listPage('unit' + i, { rows: DATA.moves.filter(r => txt(r[C.unit]) === u.name), edit: true, cols: MOVE_COLS.filter(x => x[1] !== 'unit'), date: C.date, none: 'مفيش حركة مسجلة للمنشأة دي.' });
+  main.innerHTML = `<a class="crumb" href="#/units">كل المنشآت</a>` + head(u.name, KIND[u.kind]) + `<div class="kpis">${kpi('المنصرف من العهدة', egp(u.total), ops(u.count), 'up')}${kpi('المشتريات المسجلة', egp(sum), ops(buys.length), 'cart', '', '#/buys/u' + i)}${kpi('الفرق', egp(gap), fee ? 'فروقات تحويل' : gap ? 'المنصرف − المشتريات' : 'متطابق', 'shield', gap && !fee ? 'warn' : 'good')}</div>`
+    + (buys.length ? tableCard('المشتريات', plainTable(BUY_COLS.map(c => c[2] || c[0]), buys.map(r => BUY_COLS.map(c => c[0] === B.item && txt(r[B.item]) ? to('#/buys/r' + r._row, cell(r, c)) : cell(r, c))), buys.map(r => '#/buys/r' + r._row))) : '')
+    + '<h2 class="sub">حركة العهدة</h2>' + listPage('unit' + i, { open: r => '#/ops/r' + r._row, rows: DATA.moves.filter(r => txt(r[C.unit]) === u.name), edit: true, cols: MOVE_COLS.filter(x => x[1] !== 'unit'), date: C.date, none: 'مفيش حركة مسجلة للمنشأة دي.' });
   drawList();
 }
 function monthsPage() {
   const m = byMonth(DATA), cats = DATA.cats.filter(c => c.total);
-  main.innerHTML = head('المصروف حسب الشهر', 'كل المنصرف مقسوم على الشهور والتصنيفات') + (m.length ? `<div class="charts">${monthChart(m)}</div>` + tableCard('تفصيل الشهور', plainTable(['الشهر', ...cats.map(c => c.name), 'الإجمالي', 'عدد العمليات'], [...m].reverse().map(([k, r]) => [to('#/ops/m' + k, esc(monthName(k))), ...cats.map(c => `<bdi class="n">${money(total(r.filter(x => txt(x[C.cat]) === c.name), C.amount))}</bdi>`), `<b class="n">${money(total(r, C.amount))}</b>`, r.length]))) : empty('مفيش مصروف لسه', 'أول ما يتسجل منصرف هيظهر هنا.'));
+  main.innerHTML = head('المصروف حسب الشهر', 'كل المنصرف مقسوم على الشهور والتصنيفات') + (m.length ? `<div class="charts">${monthChart(m)}</div>` + tableCard('تفصيل الشهور', plainTable(['الشهر', ...cats.map(c => c.name), 'الإجمالي', 'عدد العمليات'], [...m].reverse().map(([k, r]) => [to('#/ops/m' + k, esc(monthName(k))), ...cats.map(c => `<bdi class="n">${money(total(r.filter(x => txt(x[C.cat]) === c.name), C.amount))}</bdi>`), `<b class="n">${money(total(r, C.amount))}</b>`, r.length]), [...m].reverse().map(([k]) => '#/ops/m' + k))) : empty('مفيش مصروف لسه', 'أول ما يتسجل منصرف هيظهر هنا.'));
 }
-function buysPage(arg) {
+function buysPage(arg, keep) {
+  const pre = /^(s-|u)(.+)$/s.exec(arg || ''), want = pre && (pre[1] === 'u' ? { [B.unit]: DATA.units[pre[2]]?.name } : { [B.supplier]: decodeURIComponent(pre[2]) });
+  if (want && !keep) UI.buys = { q: '', f: want, from: '', to: '', sort: [B.date, -1], page: 1 };
   const b = DATA.buy, bySup = new Map(); DATA.purchases.forEach(r => { const s = txt(r[B.supplier]) || 'من غير مورد'; bySup.set(s, (bySup.get(s) || 0) + (num(r[B.amount]) || 0)); });
-  main.innerHTML = head('مشتريات الوحدات', 'فواتير الشراء المسجلة في تابة المشتريات') + `<div class="kpis">${kpi('إجمالي المشتريات', egp(b.total), ops(b.count), 'cart')}${kpi('المنصرف للوحدات من العهدة', egp(b.custody), '', 'up')}${kpi('الفرق', egp(b.diff), isFee(b.custody, b.total) ? 'فروقات تحويل' : cents(b.diff) ? 'المنصرف − المشتريات' : 'متطابق', 'shield', cents(b.diff) && !isFee(b.custody, b.total) ? 'warn' : 'good')}</div><div class="charts">${barChart('المشتريات حسب المنشأة', DATA.units.map((u, i) => ({ name: u.name, value: total(DATA.purchases.filter(r => txt(r[B.unit]) === u.name), B.amount), href: '#/unit/' + i })))}${barChart('المشتريات حسب المورد', [...bySup].map(([name, value]) => ({ name, value })))}</div>`
-    + listPage('buys', { rows: DATA.purchases, cols: BUY_COLS, only: rowsArg(arg), all: '#/buys', sheet: testMode() ? null : [CONFIG.SHEET_ID, CONFIG.GID.purchases], date: B.date, filters: [[B.unit, 'المنشأة'], [B.supplier, 'المورد']], sum: l => kpi('المشتريات في النتائج', egp(total(l, B.amount)), ops(l.length), 'cart') });
+  main.innerHTML = head('مشتريات الوحدات', 'فواتير الشراء المسجلة في تابة المشتريات') + `<div class="kpis">${kpi('إجمالي المشتريات', egp(b.total), ops(b.count), 'cart')}${kpi('المنصرف للوحدات من العهدة', egp(b.custody), '', 'up', '', catLink('مصروفات الوحدات'))}${kpi('الفرق', egp(b.diff), isFee(b.custody, b.total) ? 'فروقات تحويل' : cents(b.diff) ? 'المنصرف − المشتريات' : 'متطابق', 'shield', cents(b.diff) && !isFee(b.custody, b.total) ? 'warn' : 'good', '#/checks')}</div><div class="charts">${barChart('المشتريات حسب المنشأة', DATA.units.map((u, i) => ({ name: u.name, value: total(DATA.purchases.filter(r => txt(r[B.unit]) === u.name), B.amount), href: '#/unit/' + i })))}${barChart('المشتريات حسب المورد', [...bySup].map(([name, value]) => ({ name, value, href: name === 'من غير مورد' ? '' : sellerLink(name) })))}</div>`
+    + listPage('buys', { rows: DATA.purchases, cols: BUY_COLS, open: r => '#/buys/r' + r._row, only: rowsArg(arg), all: '#/buys', sheet: testMode() ? null : [CONFIG.SHEET_ID, CONFIG.GID.purchases], date: B.date, filters: [[B.unit, 'المنشأة'], [B.supplier, 'المورد']], sum: l => kpi('المشتريات في النتائج', egp(total(l, B.amount)), ops(l.length), 'cart') });
   drawList();
 }
 function sharePage() {
@@ -164,8 +179,8 @@ function listsPage() {
 function checksPage() {
   const L = checks(DATA), bad = L.filter(c => !c.ok), gaps = unitGaps(DATA), v = (x, c) => x == null ? '–' : c.kind === 'money' ? `<bdi class="n">${money(x)}</bdi>` : x;
   main.innerHTML = head('مطابقة الأرقام', 'الموقع بيعيد حساب أرقام الشيت من السجل ويقارن. بيعرض الفروق بس ومش بيصلح حاجة. دوس على أي بند يوديك لمكانه.') + `<div class="kpis">${kpi('بنود متطابقة', L.length - bad.length, 'من ' + L.length, 'good', 'good')}${kpi('ملاحظات', bad.length, '', 'alert', bad.length ? 'warn' : 'good')}</div>`
-    + tableCard('نتيجة المراجعة', plainTable(['البند', 'الشيت / المتوقع', 'المحسوب', 'الفرق', 'النتيجة', 'المكان'], [...bad, ...L.filter(c => c.ok)].map(c => [c.links.length ? to(c.links[0].href, esc(c.t)) : esc(c.t), v(c.a, c), v(c.b, c), v(c.a == null ? null : c.kind === 'money' ? (cents(c.a) - cents(c.b)) / 100 : c.b - c.a, c), c.fee ? `<span class="badge good">${icon('good')}فروقات تحويل</span>` : c.ok ? `<span class="badge good">${icon('good')}متطابق</span>` : c.links.length ? `<a class="badge warn" href="${esc(c.links[0].href)}">${icon('warn')}راجعها</a>` : `<span class="badge warn">${icon('warn')}راجعها</span>`, c.links.map(l => to(l.href, esc(l.t))).join('، ') || '<span class="nil">–</span>'])))
-    + (gaps.length ? tableCard('منشآت منصرفها غير مشترياتها', plainTable(['المنشأة', 'المنصرف من العهدة', 'المشتريات', 'الفرق', 'النوع'], gaps.map(g => [`<a href="${unitLink(g.name)}">${esc(g.name)}</a>`, ...[g.custody, g.bought, (cents(g.custody) - cents(g.bought)) / 100].map(x => `<bdi class="n">${money(x)}</bdi>`), isFee(g.custody, g.bought) ? 'فروقات تحويل' : `<a href="${unitLink(g.name)}">راجعها</a>`]))) : '');
+    + tableCard('نتيجة المراجعة', plainTable(['البند', 'الشيت / المتوقع', 'المحسوب', 'الفرق', 'النتيجة', 'المكان'], [...bad, ...L.filter(c => c.ok)].map(c => [c.links.length ? to(c.links[0].href, esc(c.t)) : esc(c.t), v(c.a, c), v(c.b, c), v(c.a == null ? null : c.kind === 'money' ? (cents(c.a) - cents(c.b)) / 100 : c.b - c.a, c), c.fee ? `<span class="badge good">${icon('good')}فروقات تحويل</span>` : c.ok ? `<span class="badge good">${icon('good')}متطابق</span>` : c.links.length ? `<a class="badge warn" href="${esc(c.links[0].href)}">${icon('warn')}راجعها</a>` : `<span class="badge warn">${icon('warn')}راجعها</span>`, c.links.map(l => to(l.href, esc(l.t))).join('، ') || '<span class="nil">–</span>']), [...bad, ...L.filter(c => c.ok)].map(c => c.links[0]?.href)))
+    + (gaps.length ? tableCard('منشآت منصرفها غير مشترياتها', plainTable(['المنشأة', 'المنصرف من العهدة', 'المشتريات', 'الفرق', 'النوع'], gaps.map(g => [`<a href="${unitLink(g.name)}">${esc(g.name)}</a>`, ...[g.custody, g.bought, (cents(g.custody) - cents(g.bought)) / 100].map(x => `<bdi class="n">${money(x)}</bdi>`), isFee(g.custody, g.bought) ? 'فروقات تحويل' : `<a href="${unitLink(g.name)}">راجعها</a>`]), gaps.map(g => unitLink(g.name)))) : '');
 }
 const missing = () => { main.innerHTML = empty('الصفحة دي مش موجودة', 'اختار صفحة من القائمة.'); };
 
@@ -198,8 +213,8 @@ function route(keep) {
   if (!DATA) return;
   LIST = null; $('#tip').hidden = true; if (keep !== true) closeForm();
   const [id = 'home', arg, sub] = (location.hash.replace(/^#\/?/, '') || 'home').split('/'), i = /^\d+$/.test(arg || '') ? +arg : -1;
-  const pages = { home: homePage, months: monthsPage, buys: () => buysPage(arg), sup: () => supPage(i, sub, keep === true), share: sharePage, suppliers: suppliersPage, lists: listsPage, checks: checksPage, cat: () => catPage(i), unit: () => unitPage(i),
-    ops: () => { const only = rowsArg(arg), pre = { in: { [C.status]: IN }, out: { [C.status]: OUT } }[arg], mon = /^m(\d{4}-\d{2})$/.exec(arg || ''); if ((pre || mon) && keep !== true) UI.ops = { q: '', f: pre || {}, from: mon ? mon[1] + '-01' : '', to: mon ? new Date(Date.UTC(+mon[1].slice(0, 4), +mon[1].slice(5), 0)).toISOString().slice(0, 10) : '', sort: [C.date, -1], page: 1 }; main.innerHTML = head('سجل العمليات', 'كل حركة العهدة من تابة «حركة العهدة»', addButton()) + listPage('ops', { only, all: '#/ops', sheet: only && !testMode() ? [CONFIG.SHEET_ID, CONFIG.GID.moves] : null, rows: DATA.moves, edit: true, cols: MOVE_COLS, date: C.date, filters: moveFilters, sum: moveSum }); drawList(); },
+  const pages = { home: homePage, months: monthsPage, buys: () => buysPage(arg, keep === true), sup: () => supPage(i, sub, keep === true), share: sharePage, suppliers: suppliersPage, lists: listsPage, checks: checksPage, cat: () => catPage(i), unit: () => unitPage(i),
+    ops: () => { const only = rowsArg(arg), pre = { in: { [C.status]: IN }, out: { [C.status]: OUT } }[arg], mon = /^m(\d{4}-\d{2})$/.exec(arg || ''), who = /^w-(.+)$/s.exec(arg || ''); if ((pre || mon || who) && keep !== true) UI.ops = { q: who ? decodeURIComponent(who[1]) : '', f: pre || {}, from: mon ? mon[1] + '-01' : '', to: mon ? new Date(Date.UTC(+mon[1].slice(0, 4), +mon[1].slice(5), 0)).toISOString().slice(0, 10) : '', sort: [C.date, -1], page: 1 }; main.innerHTML = head('سجل العمليات', 'كل حركة العهدة من تابة «حركة العهدة»', addButton()) + listPage('ops', { open: r => '#/ops/r' + r._row, only, all: '#/ops', sheet: only && !testMode() ? [CONFIG.SHEET_ID, CONFIG.GID.moves] : null, rows: DATA.moves, edit: true, cols: MOVE_COLS, date: C.date, filters: moveFilters, sum: moveSum }); drawList(); },
     units: () => { const st = UI.units ||= { q: '', all: false }; main.innerHTML = head('الوحدات والمخازن ومبنى الفرع', 'المنصرف من العهدة لكل منشأة حسب الملخص') + `<div class="tools"><label class="grow"><span>بحث</span><input type="search" id="uq" value="${esc(st.q)}" placeholder="اسم المنشأة" autocomplete="off"></label><label class="check"><input type="checkbox" id="uall"${st.all ? ' checked' : ''}> إظهار اللي مالهاش مصروف</label></div><div id="ures"></div>`; unitsPage(); } };
   (pages[id] || missing)(); drawNav(id === 'unit' ? 'units' : id === 'cat' || id === 'sup' ? id + '/' + arg : id); fitScroll();
   if (keep !== true) { closeMenu(); window.scrollTo(0, 0); }
@@ -243,6 +258,7 @@ main.addEventListener('input', e => {
   st.page = 1; drawList();
 });
 main.addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-href]'); if (tr && !e.target.closest('a,button,input') && !String(getSelection())) { location.hash = tr.dataset.href; return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'login') return login();
   if (DATA && canWrite()) {
