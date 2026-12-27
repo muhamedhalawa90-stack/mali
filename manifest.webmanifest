@@ -1,6 +1,6 @@
 {
  "id": "/mali/",
- "name": "مالي – متابعة العهدة",
+ "name": "مالي",
  "short_name": "مالي",
  "description": "متابعة العهدة",
  "lang": "ar",
@@ -14,7 +14,7 @@
    "auto"
   ]
  },
- "background_color": "#0d3b47",
+ "background_color": "#0b4a2f",
  "theme_color": "#0d3b47",
  "icons": [
   {
