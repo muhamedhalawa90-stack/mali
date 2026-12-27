@@ -8,23 +8,26 @@ const tipOf = (...l) => esc(JSON.stringify(l));
 const dataTable = (head, rows) => `<table class="mini"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(typeof c === 'number' ? money(c) : c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const chartCard = (title, body, table, wide) => `<section class="card chart${wide ? ' wide' : ''}"><header><h3>${esc(title)}</h3><button type="button" class="swap" aria-pressed="false">جدول</button></header><div class="plot">${body}</div><div class="alt" hidden>${table}</div></section>`;
 /* items: [{name, value, color, href}] */
-const legend = (items, vals) => `<ul class="legend">${items.map(x => `<li><i style="background:${x.color}"></i>${x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : `<span>${esc(x.name)}</span>`}${vals ? `<b>${money(x.value)}</b>` : ''}</li>`).join('')}</ul>`;
+const legend = (items, vals) => `<ul class="legend">${items.map(x => `<li><i style="background:${x.color}"></i>${x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : `<span>${esc(x.name)}</span>`}${vals ? `<b>${vals(x.value)}</b>` : ''}</li>`).join('')}</ul>`;
 
-function barChart(title, items, { top = 10 } = {}) {
+const amount = count => count ? n => Number(n).toLocaleString('en-US') : money;
+function barChart(title, items, { top = 10, count = false } = {}) {
+  const val = amount(count), unit = count ? ' سجل' : ' ج.م';
   const s = [...items].filter(x => x.value > 0).sort((a, b) => b.value - a.value), max = s[0]?.value || 1, sum = s.reduce((a, x) => a + x.value, 0);
   if (!s.length) return '';
-  const body = `<div class="hbars">${s.slice(0, top).map(x => `<${x.href ? `a href="${x.href}"` : 'div tabindex="0"'} class="hbar" data-tip="${tipOf(x.name, money(x.value) + ' ج.م', pct(x.value, sum))}"><span class="hl">${esc(x.name)}</span><span class="ht"><i style="width:${x.value / max * 100}%"></i></span><b>${money(x.value)}</b></${x.href ? 'a' : 'div'}>`).join('')}</div>${s.length > top ? `<p class="hint">أعلى ${top} من ${s.length}. الباقي في الجدول.</p>` : ''}`;
-  return chartCard(title, body, dataTable(['البند', 'المبلغ', 'النسبة'], s.map(x => [x.name, x.value, pct(x.value, sum)])));
+  const body = `<div class="hbars">${s.slice(0, top).map(x => `<${x.href ? `a href="${x.href}"` : 'div tabindex="0"'} class="hbar" data-tip="${tipOf(x.name, val(x.value) + unit, pct(x.value, sum))}"><span class="hl">${esc(x.name)}</span><span class="ht"><i style="width:${x.value / max * 100}%"></i></span><b>${val(x.value)}</b></${x.href ? 'a' : 'div'}>`).join('')}</div>${s.length > top ? `<p class="hint">أعلى ${top} من ${s.length}. الباقي في الجدول.</p>` : ''}`;
+  return chartCard(title, body, dataTable(['البند', count ? 'العدد' : 'المبلغ', 'النسبة'], s.map(x => [x.name, val(x.value), pct(x.value, sum)])));
 }
-function donutChart(title, all) {
+function donutChart(title, all, { count = false } = {}) {
+  const val = amount(count), unit = count ? ' سجل' : ' ج.م';
   const items = all.filter(x => x.value > 0), sum = items.reduce((a, x) => a + x.value, 0), R = 42, P = 2 * Math.PI * R; let off = 0;
   if (!items.length) return '';
   const arcs = items.map(x => {
-    const len = x.value / sum * P, s = `<circle r="${R}" cx="60" cy="60" fill="none" style="stroke:${x.color}" stroke-width="15" stroke-dasharray="${Math.max(len - (items.length > 1 ? 1.6 : 0), .8)} ${P}" stroke-dashoffset="${-off}" tabindex="0" data-tip="${tipOf(x.name, money(x.value) + ' ج.م', pct(x.value, sum))}"/>`;
+    const len = x.value / sum * P, s = `<circle r="${R}" cx="60" cy="60" fill="none" style="stroke:${x.color}" stroke-width="15" stroke-dasharray="${Math.max(len - (items.length > 1 ? 1.6 : 0), .8)} ${P}" stroke-dashoffset="${-off}" tabindex="0" data-tip="${tipOf(x.name, val(x.value) + unit, pct(x.value, sum))}"/>`;
     off += len; return s;
   }).join('');
-  const body = `<div class="donut"><div class="ring"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(title)}"><g transform="rotate(-90 60 60)">${arcs}</g></svg><div class="mid"><b>${short(sum)}</b><small>ج.م</small></div></div>${legend(items, true)}</div>`;
-  return chartCard(title, body, dataTable(['البند', 'المبلغ', 'النسبة'], items.map(x => [x.name, x.value, pct(x.value, sum)])));
+  const body = `<div class="donut"><div class="ring"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(title)}"><g transform="rotate(-90 60 60)">${arcs}</g></svg><div class="mid"><b>${short(sum)}</b><small>${unit}</small></div></div>${legend(items, val)}</div>`;
+  return chartCard(title, body, dataTable(['البند', count ? 'العدد' : 'المبلغ', 'النسبة'], items.map(x => [x.name, val(x.value), pct(x.value, sum)])));
 }
 function niceMax(m) { const p = 10 ** Math.floor(Math.log10(Math.max(m, 1))); return [1, 2, 4, 6, 8, 10].map(k => k * p).find(v => v >= m); }
 /* bins: [{label, tip, values:[]}] بنفس ترتيب series */

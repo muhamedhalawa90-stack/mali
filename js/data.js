@@ -80,29 +80,36 @@ function unitGaps(d) {
     .filter(x => cents(x.custody) !== cents(x.bought));
 }
 
-/* كل بند: [العنوان، قيمة الشيت، القيمة المعاد حسابها، سليم؟، نوع: money|count] */
+/* فرق صغير بالزيادة في المنصرف = رسوم سحب وتحويل، مش خطأ */
+const isFee = (custody, bought) => { const x = cents(custody) - cents(bought); return x > 0 && x <= cents(CONFIG.FEE_MAX); };
+const rowsRef = l => 'r' + l.map(r => r._row).join('-');
+
+/* كل بند: العنوان، قيمة الشيت، القيمة المعاد حسابها، سليم؟، نوع: money|count، ولينكات لمكان البند */
 function checks(d) {
   const L = [], out = spend(d), eq = (a, b) => cents(a) === cents(b);
-  const add = (t, a, b, kind = 'money') => L.push({ t, a, b, kind, ok: a != null && eq(a, b) });
-  add('إجمالي الوارد', d.in, total(d.moves.filter(r => txt(r[C.status]) === IN), C.amount));
-  add('إجمالي المنصرف', d.out, total(out, C.amount));
-  add('المتبقي = البداية + الوارد − المنصرف', d.left, d.start + d.in - d.out);
+  const add = (t, a, b, kind = 'money', links = []) => L.push({ t, a, b, kind, links: [links].flat().map(x => typeof x === 'string' ? { t: 'افتح', href: x } : x), ok: a != null && eq(a, b) });
+  add('إجمالي الوارد', d.in, total(d.moves.filter(r => txt(r[C.status]) === IN), C.amount), 'money', '#/ops/in');
+  add('إجمالي المنصرف', d.out, total(out, C.amount), 'money', '#/ops/out');
+  add('المتبقي = البداية + الوارد − المنصرف', d.left, d.start + d.in - d.out, 'money', '#/home');
   const last = d.moves.filter(r => num(r[C.left]) != null).at(-1);
-  if (last) add('المتبقي في الملخص = آخر متبقي في سجل الحركة', d.left, last[C.left]);
-  for (const c of d.cats) add('تصنيف: ' + c.name, c.total, total(out.filter(r => txt(r[C.cat]) === c.name), C.amount));
-  add('مجموع التصنيفات = إجمالي المنصرف', d.out, d.cats.reduce((a, c) => a + (c.total || 0), 0));
-  add('مجموع الشهور = إجمالي المنصرف', d.out, byMonth(d).reduce((a, [, r]) => a + total(r, C.amount), 0));
+  if (last) add('المتبقي في الملخص = آخر متبقي في سجل الحركة', d.left, last[C.left], 'money', '#/ops/' + rowsRef([last]));
+  d.cats.forEach((c, i) => add('تصنيف: ' + c.name, c.total, total(out.filter(r => txt(r[C.cat]) === c.name), C.amount), 'money', '#/cat/' + i));
+  add('مجموع التصنيفات = إجمالي المنصرف', d.out, d.cats.reduce((a, c) => a + (c.total || 0), 0), 'money', '#/home');
+  add('مجموع الشهور = إجمالي المنصرف', d.out, byMonth(d).reduce((a, [, r]) => a + total(r, C.amount), 0), 'money', '#/months');
   const wrong = d.units.filter(u => !eq(u.total, total(out.filter(r => txt(r[C.unit]) === u.name), C.amount)));
-  add('منشآت مجموعها مختلف عن السجل', 0, wrong.length, 'count');
-  add('إجمالي المشتريات', d.buy.total, total(d.purchases, B.amount));
-  add('منصرف الوحدات من العهدة = إجمالي المشتريات', d.buy.custody, d.buy.total);
-  const n = (t, f) => add(t, 0, f, 'count');
-  n('عمليات وحدات اسمها مش في قائمة المنشآت', d.unmatched);
-  n('عمليات فيها مبلغ من غير حالة وارد أو صادر', d.moves.filter(r => txt(r[C.amount]) && ![IN, OUT].includes(txt(r[C.status]))).length);
-  n('عمليات أو مشتريات مبلغها مش رقم', d.moves.filter(r => txt(r[C.status]) && num(r[C.amount]) == null).length + d.purchases.filter(r => num(r[B.amount]) == null).length);
-  n('عمليات أو مشتريات من غير تاريخ صحيح', [...d.moves, ...d.purchases].filter(r => !r._iso).length);
-  n('مشتريات لمنشأة مش في القائمة', d.purchases.filter(r => !d.units.some(u => u.name === txt(r[B.unit]))).length);
-  n(`صفوف بعد الصف ${LAST_ROW} (معادلات الشيت مش بتحسبها)`, d.beyond);
+  add('منشآت مجموعها مختلف عن السجل', 0, wrong.length, 'count', wrong.length ? wrong.map(u => ({ t: u.name, href: '#/unit/' + d.units.indexOf(u) })) : '#/units');
+  add('إجمالي المشتريات', d.buy.total, total(d.purchases, B.amount), 'money', '#/buys');
+  const gaps = unitGaps(d);
+  add('منصرف الوحدات من العهدة = إجمالي المشتريات', d.buy.custody, d.buy.total, 'money', gaps.length ? gaps.map(g => ({ t: g.name, href: '#/unit/' + d.units.findIndex(u => u.name === g.name) })) : '#/buys');
+  const fee = L.at(-1); if (!fee.ok && fee.a != null && fee.b != null && isFee(fee.a, fee.b)) fee.ok = fee.fee = true;
+  const n = (t, moves, buys = []) => add(t, 0, moves.length + buys.length, 'count', [...(moves.length ? [{ t: 'افتح العمليات', href: '#/ops/' + rowsRef(moves) }] : []), ...(buys.length ? [{ t: 'افتح المشتريات', href: '#/buys/' + rowsRef(buys) }] : [])]);
+  const known = r => d.units.some(u => u.name === txt(r[C.unit]));
+  const lost = out.filter(r => txt(r[C.unit]) && !known(r)); add('عمليات وحدات اسمها مش في قائمة المنشآت', 0, d.unmatched, 'count', d.unmatched ? (lost.length ? '#/ops/' + rowsRef(lost) : '#/units') : '#/units');
+  n('عمليات فيها مبلغ من غير حالة وارد أو صادر', d.moves.filter(r => txt(r[C.amount]) && ![IN, OUT].includes(txt(r[C.status]))));
+  n('عمليات أو مشتريات مبلغها مش رقم', d.moves.filter(r => txt(r[C.status]) && num(r[C.amount]) == null), d.purchases.filter(r => num(r[B.amount]) == null));
+  n('عمليات أو مشتريات من غير تاريخ صحيح', d.moves.filter(r => !r._iso), d.purchases.filter(r => !r._iso));
+  n('مشتريات لمنشأة مش في القائمة', [], d.purchases.filter(r => !d.units.some(u => u.name === txt(r[B.unit]))));
+  add(`صفوف بعد الصف ${LAST_ROW} (معادلات الشيت مش بتحسبها)`, 0, d.beyond, 'count', '#/ops');
   return L;
 }
 
