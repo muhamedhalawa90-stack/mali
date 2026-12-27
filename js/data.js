@@ -7,7 +7,7 @@ const TABS = {
 const LAST_ROW = 504; // معادلات الشيت بتجمع لحد الصف ده
 const C = { date: 'التاريخ', time: 'الوقت', amount: 'المبلغ', status: 'الحالة', who: 'الحساب / الشخص', via: 'نوع التحويل', why: 'سبب التحويل', spent: 'المنصرف التراكمي', left: 'المتبقي', cat: 'التصنيف (تلقائي)', unit: 'اسم الوحدة (تلقائي)', notes: 'ملاحظات' };
 const B = { date: 'التاريخ', unit: 'المنشأة', cat: 'البند', item: 'الصنف المشترى', qty: 'العدد', amount: 'إجمالي المبلغ', detail: 'تفاصيل المبالغ', supplier: 'اشتريت من (المورد)', notes: 'ملاحظات' };
-const IN = 'وارد', OUT = 'صادر';
+const IN = 'وارد', OUT = 'صادر', MOVE = 'تحويل'; // تحويل = فلوس اتنقلت جوه العهدة، لا مصروف ولا وارد
 
 const txt = v => v == null ? '' : String(v).trim();
 const num = v => typeof v === 'number' && isFinite(v) ? v : null;
@@ -105,7 +105,7 @@ function checks(d) {
   const n = (t, moves, buys = [], home = '#/ops') => add(t, 0, moves.length + buys.length, 'count', !moves.length && !buys.length ? home : [...(moves.length ? [{ t: 'افتح العمليات', href: '#/ops/' + rowsRef(moves) }] : []), ...(buys.length ? [{ t: 'افتح المشتريات', href: '#/buys/' + rowsRef(buys) }] : [])]);
   const known = r => d.units.some(u => u.name === txt(r[C.unit]));
   const lost = out.filter(r => txt(r[C.unit]) && !known(r)); add('عمليات وحدات اسمها مش في قائمة المنشآت', 0, d.unmatched, 'count', d.unmatched ? (lost.length ? '#/ops/' + rowsRef(lost) : '#/units') : '#/units');
-  n('عمليات فيها مبلغ من غير حالة وارد أو صادر', d.moves.filter(r => txt(r[C.amount]) && ![IN, OUT].includes(txt(r[C.status]))));
+  n('عمليات فيها مبلغ من غير حالة وارد أو صادر أو تحويل', d.moves.filter(r => txt(r[C.amount]) && ![IN, OUT, MOVE].includes(txt(r[C.status]))));
   n('عمليات أو مشتريات مبلغها مش رقم', d.moves.filter(r => txt(r[C.status]) && num(r[C.amount]) == null), d.purchases.filter(r => num(r[B.amount]) == null));
   n('عمليات أو مشتريات من غير تاريخ صحيح', d.moves.filter(r => !r._iso), d.purchases.filter(r => !r._iso));
   n('مشتريات لمنشأة مش في القائمة', [], d.purchases.filter(r => !d.units.some(u => u.name === txt(r[B.unit]))), '#/buys');

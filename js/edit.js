@@ -82,7 +82,7 @@ function openForm(r) {
     const g = n => F(n).value.trim(), raw = g('amount').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace('٫', '.').replace(/[,٬\s]/g, '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g('date')) || g('date') < '2000' || g('date') > '2100') throw ['date', 'اختار تاريخ صحيح.'];
     if (!/^\d+(\.\d{1,2})?$/.test(raw) || !(+raw > 0)) throw ['amount', 'المبلغ لازم يكون رقم أكبر من صفر، وبحد أقصى قرشين بعد العلامة.'];
-    if (![IN, OUT].includes(g('status'))) throw ['status', 'اختار الحالة: وارد أو صادر.'];
+    if (![IN, OUT].includes(g('status')) && !(v0.status === MOVE && g('status') === MOVE)) throw ['status', 'اختار الحالة: وارد أو صادر.'];
     if (F('who').value === '*' && !g('who2')) throw ['who2', 'اكتب الاسم أو اختار من القايمة.'];
     if (!g('why')) throw ['why', 'اكتب سبب التحويل، لأن الشيت بيصنف العملية منه.'];
     const o = { [C.date]: serialOf(g('date')), [C.time]: g('time') ? (([h, m]) => (h * 60 + +m) / 1440)(g('time').split(':')) : '', [C.amount]: +raw, [C.status]: g('status'), [C.who]: F('who').value === '*' ? g('who2') : g('who'), [C.via]: g('via'), [C.why]: g('why'), [C.notes]: g('notes') };

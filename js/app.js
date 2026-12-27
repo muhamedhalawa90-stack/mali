@@ -5,7 +5,7 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', save: 'M12 3v11M7.500 10l4.500 4.500 4.500-4.500M4 16v4h16v-4',
   home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8', building: 'M5 21V4h10v17M15 10h4v11M3 21h18M8.500 8h3M8.500 12h3M8.500 16h3', box: 'M12 3l8.500 4.500v9L12 21l-8.500-4.500v-9zM3.500 7.500L12 12l8.500-4.500M12 12v9',
-  wallet: 'M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.500a1.500 1.500 0 0 1 0-4H17v4M16 14h.01', down: 'M12 4v14M6 12l6 6 6-6', up: 'M12 20V6M6 12l6-6 6 6',
+  wallet: 'M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.500a1.500 1.500 0 0 1 0-4H17v4M16 14h.01', down: 'M12 4v14M6 12l6 6 6-6', up: 'M12 20V6M6 12l6-6 6 6', move: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   cart: 'M3 4h3l2.500 11h9L20 8H7M10 20h.01M17 20h.01', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.500-6 8-6s8 2 8 6', split: 'M12 21v-8M12 13L5 6M12 13l7-7M5 11V6h5M14 6h5v5', tag: 'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01',
   truck: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6.500 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17.500 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4', database: 'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3M4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3',
   good: 'M5 12.500l4.500 4.500L19 7.500', warn: 'M12 7v6M12 17h.01', alert: 'M12 4l9 16H3zM12 10v4M12 17h.01', shield: 'M12 3l8 3v6c0 4.500-3.400 7.800-8 9-4.600-1.200-8-4.500-8-9V6zM9 12l2 2 4-4',
@@ -51,7 +51,7 @@ function cell(r, col) {
   if (!v) return '<span class="nil">–</span>';
   if (l) return `<a href="${l}">${esc(v)}</a>`;
   if (t === 'who' || t === 'seller') return to(t === 'who' ? whoLink(v) : sellerLink(v), esc(v));
-  if (t === 'status') return `<span class="badge ${v === IN ? 'good' : v === OUT ? 'info' : 'warn'}">${icon(v === IN ? 'down' : v === OUT ? 'up' : 'warn')}${esc(v)}</span>`;
+  if (t === 'status') return `<span class="badge ${v === IN ? 'good' : v === OUT ? 'info' : v === MOVE ? 'mute' : 'warn'}">${icon(v === IN ? 'down' : v === OUT ? 'up' : v === MOVE ? 'move' : 'warn')}${esc(v)}</span>`;
   if (t === 'pic') return r._url[k] ? `<a href="${esc(r._url[k])}" target="_blank" rel="noopener noreferrer">افتح الصورة</a>` : esc(v);
   if (t === 'web') return `<a dir="ltr" href="${esc(/^https?:/.test(v) ? v : 'https://' + v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`;
   if (t === 'tel') return v.split('/').map(x => x.trim()).filter(Boolean).map(x => isPhone(x) ? `<a class="n" dir="ltr" href="tel:${x.replace(/[^\d+]/g, '')}">${esc(x)}</a>` : esc(x)).join('<br>');
@@ -122,7 +122,7 @@ function homePage() {
   <div class="kpis cats">${d.cats.map((c, i) => kpi(c.name, egp(c.total), `${ops(c.count)} · ${pct(c.total || 0, d.out)}`, 'tag', '', '#/cat/' + i)).join('')}</div>
   <div class="charts">${donutChart('المصروف حسب التصنيف', catItems())}${barChart('أعلى المنشآت صرفًا', d.units.map((u, i) => ({ name: u.name, value: u.total || 0, href: '#/unit/' + i })), { top: 8 })}${monthChart(byMonth(d))}</div>
   <div class="kpis">${['unit', 'store', 'branch'].map(k => { const x = kinds(k); return kpi(KIND[k], egp(x.value), ops(x.n), k === 'store' ? 'box' : 'building', '', '#/units'); }).join('')}</div>
-  <section class="card"><header><h3>آخر العمليات</h3><div>${addButton()}<a class="btn ghost" href="#/ops">السجل الكامل</a></div></header><ul class="alist">${latest(d).slice(0, 7).map(r => `<li>${icon(txt(r[C.status]) === IN ? 'down' : 'up')}<div><b>${to('#/ops/r' + r._row, esc(txt(r[C.why]) || '–'))}</b><p>${esc([txt(r[C.who]), txt(r[C.cat])].filter(Boolean).join(' · '))}</p></div><div class="amt"><b class="n">${money(num(r[C.amount]))}</b><time dir="ltr">${esc(shown(r, [C.date, 'date']))}</time></div></li>`).join('') || '<li>مفيش عمليات لسه.</li>'}</ul></section>`;
+  <section class="card"><header><h3>آخر العمليات</h3><div>${addButton()}<a class="btn ghost" href="#/ops">السجل الكامل</a></div></header><ul class="alist">${latest(d).slice(0, 7).map(r => `<li>${icon({ [IN]: 'down', [MOVE]: 'move' }[txt(r[C.status])] || 'up')}<div><b>${to('#/ops/r' + r._row, esc(txt(r[C.why]) || '–'))}</b><p>${esc([txt(r[C.who]), txt(r[C.cat])].filter(Boolean).join(' · '))}</p></div><div class="amt"><b class="n">${money(num(r[C.amount]))}</b><time dir="ltr">${esc(shown(r, [C.date, 'date']))}</time></div></li>`).join('') || '<li>مفيش عمليات لسه.</li>'}</ul></section>`;
   tick();
 }
 function catPage(i) {
