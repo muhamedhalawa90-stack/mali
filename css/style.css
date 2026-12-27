@@ -147,3 +147,5 @@ dialog .kv{margin-top:8px}dialog .kv dd{text-align:end;overflow-wrap:anywhere;mi
 @media(max-width:640px){.top{gap:7px}.gsearch{flex-basis:80px}.icon-btn{width:38px}}@media print{dialog,#toast,.testbar{display:none!important}}
 .btn.sm{white-space:nowrap}
 tr.go{cursor:pointer}.record{margin-bottom:16px}.record .kv{white-space:pre-line}
+.tel{border:0;background:none;padding:4px 0;color:var(--brand);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+#telbox{width:min(360px,calc(100vw - 20px));padding:18px 20px}.telgo{display:grid;gap:10px}.telgo .btn{height:50px;justify-content:center;font-size:16px;text-decoration:none}.telgo .wa{background:#0b7a4b;border-color:#0b7a4b;color:#fff}#telbox .hint{margin-top:12px}

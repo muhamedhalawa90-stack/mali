@@ -5,7 +5,7 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', save: 'M12 3v11M7.500 10l4.500 4.500 4.500-4.500M4 16v4h16v-4',
   home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8', building: 'M5 21V4h10v17M15 10h4v11M3 21h18M8.500 8h3M8.500 12h3M8.500 16h3', box: 'M12 3l8.500 4.500v9L12 21l-8.500-4.500v-9zM3.500 7.500L12 12l8.500-4.500M12 12v9',
-  wallet: 'M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.500a1.500 1.500 0 0 1 0-4H17v4M16 14h.01', down: 'M12 4v14M6 12l6 6 6-6', up: 'M12 20V6M6 12l6-6 6 6', move: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+  wallet: 'M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.500a1.500 1.500 0 0 1 0-4H17v4M16 14h.01', down: 'M12 4v14M6 12l6 6 6-6', up: 'M12 20V6M6 12l6-6 6 6', call: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z', chat: 'M4 20l1.300-4A8 8 0 1 1 8 18.700z', move: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   cart: 'M3 4h3l2.500 11h9L20 8H7M10 20h.01M17 20h.01', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.500-6 8-6s8 2 8 6', split: 'M12 21v-8M12 13L5 6M12 13l7-7M5 11V6h5M14 6h5v5', tag: 'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01',
   truck: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6.500 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17.500 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4', database: 'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3M4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3',
   good: 'M5 12.500l4.500 4.500L19 7.500', warn: 'M12 7v6M12 17h.01', alert: 'M12 4l9 16H3zM12 10v4M12 17h.01', shield: 'M12 3l8 3v6c0 4.500-3.400 7.800-8 9-4.600-1.200-8-4.500-8-9V6zM9 12l2 2 4-4',
@@ -54,10 +54,10 @@ function cell(r, col) {
   if (t === 'status') return `<span class="badge ${v === IN ? 'good' : v === OUT ? 'info' : v === MOVE ? 'mute' : 'warn'}">${icon(v === IN ? 'down' : v === OUT ? 'up' : v === MOVE ? 'move' : 'warn')}${esc(v)}</span>`;
   if (t === 'pic') return r._url[k] ? `<a href="${esc(r._url[k])}" target="_blank" rel="noopener noreferrer">افتح الصورة</a>` : esc(v);
   if (t === 'web') return `<a dir="ltr" href="${esc(/^https?:/.test(v) ? v : 'https://' + v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`;
-  if (t === 'tel') return v.split('/').map(x => x.trim()).filter(Boolean).map(x => isPhone(x) ? `<a class="n" dir="ltr" href="tel:${x.replace(/[^\d+]/g, '')}">${esc(x)}</a>` : esc(x)).join('<br>');
-  if (t === 'long') return esc(v).replace(/\n/g, '<br>');
+  if (t === 'tel') return '<span>' + v.split('/').map(x => x.trim()).filter(Boolean).map(x => isPhone(localTel(x)) ? telButton(/^1/.test(x) ? localTel(x) : x) : withTels(esc(x))).join('<br>') + '</span>';
+  if (t === 'long') return withTels(esc(v)).replace(/\n/g, '<br>');
   if (t === 'iso' || t === 'plain' || t === 'date' || t === 'time' || t === 'money' || t === 'num') return `<bdi class="n">${esc(v)}</bdi>`;
-  return esc(v);
+  return withTels(esc(v));
 }
 let LIST = null;
 /* صفحة سجل واحد: كل خاناته، ومكان تعديله */
@@ -94,7 +94,7 @@ function drawList() {
   const box = $('#res'); if (!box || !LIST) return;
   const { st, rows, cols, sum } = LIST, edit = LIST.edit && canWrite(), list = filtered(LIST), PAGE = 25, pages = Math.max(1, Math.ceil(list.length / PAGE)); st.page = Math.min(st.page, pages);
   const used = cols.filter(([k]) => rows.some(r => txt(r[k]))), open = LIST.open, main1 = used.find(c => c[1] === 'long') || used.find(c => !c[1]) || used[0], part = list.slice((st.page - 1) * PAGE, st.page * PAGE);
-  box.innerHTML = `${sum ? `<div class="kpis">${sum(list)}</div>` : ''}<section class="card tablecard"><header><h3>السجلات <small>${list.length}${list.length < rows.length ? ` من ${rows.length}` : ''}</small></h3></header>${list.length ? `<div class="scroll"><table class="data"><thead><tr>${used.map(([k, , l]) => `<th aria-sort="${st.sort[0] === k ? (st.sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${esc(k)}">${esc(l || k)}</button></th>`).join('')}${edit ? '<th>تعديل</th>' : ''}${LIST.sheet ? '<th>الشيت</th>' : ''}</tr></thead><tbody>${part.map(r => `<tr${rowAttr(open && open(r))}>${used.map(c => { let h = cell(r, c); if (open && c === main1 && txt(r[c[0]]) && !h.startsWith('<a')) h = to(open(r), h); return `<td data-l="${esc(c[2] || c[0])}"${c[1] === 'long' ? ' class="long"' : ''}${txt(r[c[0]]) ? '' : ' data-nil'}>${h}</td>`; }).join('')}${edit ? `<td data-l=""><button type="button" class="btn ghost sm" data-edit="${r._row}">${icon('pen')}تعديل</button></td>` : ''}${LIST.sheet ? `<td data-l=""><a class="btn ghost sm" href="${sheetLink(LIST.sheet[0], LIST.sheet[1], r._row)}" target="_blank" rel="noopener noreferrer">افتح الصف</a></td>` : ''}</tr>`).join('')}</tbody></table></div>${pages > 1 ? `<footer class="pager"><button class="btn ghost" data-page="${st.page - 1}" ${st.page < 2 ? 'disabled' : ''}>السابق</button><span>صفحة ${st.page} من ${pages}</span><button class="btn ghost" data-page="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>التالي</button></footer>` : ''}` : empty('مفيش نتائج', 'جرّب كلمة تانية أو امسح الفلاتر.')}</section>`;
+  box.innerHTML = `${sum ? `<div class="kpis">${sum(list)}</div>` : ''}<section class="card tablecard"><header><h3>السجلات <small>${list.length}${list.length < rows.length ? ` من ${rows.length}` : ''}</small></h3></header>${list.length ? `<div class="scroll"><table class="data"><thead><tr>${used.map(([k, , l]) => `<th aria-sort="${st.sort[0] === k ? (st.sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${esc(k)}">${esc(l || k)}</button></th>`).join('')}${edit ? '<th>تعديل</th>' : ''}${LIST.sheet ? '<th>الشيت</th>' : ''}</tr></thead><tbody>${part.map(r => `<tr${rowAttr(open && open(r))}>${used.map(c => { let h = cell(r, c); if (open && c === main1 && txt(r[c[0]]) && !/<(a|button)\b/.test(h)) h = to(open(r), h); return `<td data-l="${esc(c[2] || c[0])}"${c[1] === 'long' ? ' class="long"' : ''}${txt(r[c[0]]) ? '' : ' data-nil'}>${h}</td>`; }).join('')}${edit ? `<td data-l=""><button type="button" class="btn ghost sm" data-edit="${r._row}">${icon('pen')}تعديل</button></td>` : ''}${LIST.sheet ? `<td data-l=""><a class="btn ghost sm" href="${sheetLink(LIST.sheet[0], LIST.sheet[1], r._row)}" target="_blank" rel="noopener noreferrer">افتح الصف</a></td>` : ''}</tr>`).join('')}</tbody></table></div>${pages > 1 ? `<footer class="pager"><button class="btn ghost" data-page="${st.page - 1}" ${st.page < 2 ? 'disabled' : ''}>السابق</button><span>صفحة ${st.page} من ${pages}</span><button class="btn ghost" data-page="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>التالي</button></footer>` : ''}` : empty('مفيش نتائج', 'جرّب كلمة تانية أو امسح الفلاتر.')}</section>`;
   fitScroll();
 }
 const moveSum = l => { const o = l.filter(r => txt(r[C.status]) === OUT), i = l.filter(r => txt(r[C.status]) === IN); return kpi('المصروف في النتائج', egp(total(o, C.amount)), ops(o.length), 'up') + kpi('الوارد في النتائج', egp(total(i, C.amount)), ops(i.length), 'down'); };
@@ -170,7 +170,7 @@ function sharePage() {
     + tableCard(`التوزيع <small>المنشآت اللي ليها مشتريات</small>`, rows.length ? plainTable(['المنشأة', ...K], [...rows.map(r => { const n = txt(r['المنشأة']), l = unitLink(n); return [l ? `<a href="${l}">${esc(n)}</a>` : esc(n), ...line(r)]; }), ...(p.sum ? [['<b>الإجمالي</b>', ...line(p.sum)]] : [])]) : '<p class="none">مفيش مشتريات لسه.</p>');
 }
 function suppliersPage() {
-  main.innerHTML = head('الموردين', 'بيانات الموردين زي ما هي في الشيت') + listPage('suppliers', { rows: DATA.suppliers.rows, cols: DATA.suppliers.cols.map(c => [c]) });
+  main.innerHTML = head('الموردين', 'بيانات الموردين زي ما هي في الشيت') + listPage('suppliers', { rows: DATA.suppliers.rows, cols: DATA.suppliers.cols.map(c => RE_TEL.test(c) ? [c, 'tel'] : [c]) });
   drawList();
 }
 function listsPage() {
@@ -239,7 +239,7 @@ async function login() {
   try { await Auth.signIn(); if (!Auth.ok) return; await load(); }
   catch (e) { busy = false; if (!DATA) loginPage(e.message); else { drawSync(); $('#banner').innerHTML = `${icon('alert')}<span>${esc(e.message)}</span>`; $('#banner').hidden = false; } }
 }
-function logout() { Auth.signOut(); wipe(); history.replaceState(null, '', location.pathname + location.search); loginPage(); }
+function logout() { closeTel(); Auth.signOut(); wipe(); history.replaceState(null, '', location.pathname + location.search); loginPage(); }
 
 /* على الشاشات الصغيرة الجدول اللي مايدخلش في العرض بيتحول لكروت */
 function fitScroll() { document.querySelectorAll('.scroll').forEach(x => { x.classList.remove('cards'); if (x.clientWidth < 760 && x.scrollWidth > x.clientWidth + 1) x.classList.add('cards'); }); }
