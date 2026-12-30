@@ -6,6 +6,8 @@ const CONFIG = {
   SHEET_ID: '1xUT9a7N2WAQLu9P2NcA19EJOJKuz76reVOUG9umuz2E',
   // شيت الموردين المستقل: الموقع بيقراه بس ومفيش أي كود بيكتب فيه
   SUPPLIERS_ID: '1uMY5n_2I3fQVbipXAdlu4tbN_sLkqz3aDRR4MOvyk8Y',
+  // شيت خاص فيه ملخص بنود العقد (المبالغ XXXX): قراءة بس
+  CONTRACT_ID: '1ZQdqAMkhw51i9Pl8aesWjn3rRfO4daWPWelXVgmziB4',
   // أرقام التابات علشان لينك «افتح في الشيت» يروح للصف نفسه
   GID: { moves: 1395457181, purchases: 941248559 },
   // فرق لحد كام جنيه بين المنصرف والمشتريات يتحسب رسوم تحويل عادية

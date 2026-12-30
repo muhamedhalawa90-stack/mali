@@ -191,7 +191,7 @@ function loginPage(err = '') {
 }
 function wipe() {
   closeForm(); readOnly = false; const t = $('#toast'); if (t) t.remove();
-  ctl?.abort(); ctl = null; DATA = null; BOOK = null; fetchedAt = null; busy = false; UI = {}; LIST = null;
+  ctl?.abort(); ctl = null; DATA = null; BOOK = null; CLAUSES = null; fetchedAt = null; busy = false; UI = {}; LIST = null;
   main.innerHTML = ''; $('#nav').innerHTML = ''; $('#sync').innerHTML = ''; $('#gq').value = ''; $('#tip').hidden = true; $('#tip').innerHTML = ''; $('#banner').hidden = true; $('#banner').innerHTML = '';
   document.body.className = 'out'; document.title = 'مالي';
 }
@@ -203,6 +203,7 @@ function drawNav(active) {
     + '<h2>التصنيفات</h2>' + DATA.cats.map((c, i) => it('cat/' + i, c.name, 'tag')).join('')
     + '<h2>تابات الشيت</h2>' + it('buys', 'مشتريات الوحدات', 'cart') + it('share', 'توزيع الشخصي', 'split') + it('suppliers', 'الموردين', 'truck') + it('lists', 'البيانات الثابتة', 'database')
     + (CONFIG.SUPPLIERS_ID ? bookNav(it) : '')
+    + (CONFIG.CONTRACT_ID ? '<h2>مستندات</h2>' + it('contract', 'العقد وأمر الإسناد', 'list') : '')
     + '<h2>مراجعة</h2>' + it('checks', 'مطابقة الأرقام', 'shield').replace('</a>', bad ? `<b>${bad}</b></a>` : '</a>');
 }
 function drawSync() {
@@ -213,7 +214,7 @@ function route(keep) {
   if (!DATA) return;
   LIST = null; $('#tip').hidden = true; if (keep !== true) closeForm();
   const [id = 'home', arg, sub] = (location.hash.replace(/^#\/?/, '') || 'home').split('/'), i = /^\d+$/.test(arg || '') ? +arg : -1;
-  const pages = { home: homePage, months: monthsPage, buys: () => buysPage(arg, keep === true), sup: () => supPage(i, sub, keep === true), share: sharePage, suppliers: suppliersPage, lists: listsPage, checks: checksPage, cat: () => catPage(i), unit: () => unitPage(i),
+  const pages = { home: homePage, months: monthsPage, buys: () => buysPage(arg, keep === true), sup: () => supPage(i, sub, keep === true), share: sharePage, suppliers: suppliersPage, lists: listsPage, checks: checksPage, contract: contractPage, cat: () => catPage(i), unit: () => unitPage(i),
     ops: () => { const only = rowsArg(arg), pre = { in: { [C.status]: IN }, out: { [C.status]: OUT } }[arg], mon = /^m(\d{4}-\d{2})$/.exec(arg || ''), who = /^w-(.+)$/s.exec(arg || ''); if ((pre || mon || who) && keep !== true) UI.ops = { q: who ? decodeURIComponent(who[1]) : '', f: pre || {}, from: mon ? mon[1] + '-01' : '', to: mon ? new Date(Date.UTC(+mon[1].slice(0, 4), +mon[1].slice(5), 0)).toISOString().slice(0, 10) : '', sort: [C.date, -1], page: 1 }; main.innerHTML = head('سجل العمليات', 'كل حركة العهدة من تابة «حركة العهدة»', addButton()) + listPage('ops', { open: r => '#/ops/r' + r._row, only, all: '#/ops', sheet: only && !testMode() ? [CONFIG.SHEET_ID, CONFIG.GID.moves] : null, rows: DATA.moves, edit: true, cols: MOVE_COLS, date: C.date, filters: moveFilters, sum: moveSum }); drawList(); },
     units: () => { const st = UI.units ||= { q: '', all: false }; main.innerHTML = head('الوحدات والمخازن ومبنى الفرع', 'المنصرف من العهدة لكل منشأة حسب الملخص') + `<div class="tools"><label class="grow"><span>بحث</span><input type="search" id="uq" value="${esc(st.q)}" placeholder="اسم المنشأة" autocomplete="off"></label><label class="check"><input type="checkbox" id="uall"${st.all ? ' checked' : ''}> إظهار اللي مالهاش مصروف</label></div><div id="ures"></div>`; unitsPage(); } };
   (pages[id] || missing)(); drawNav(id === 'unit' ? 'units' : id === 'cat' || id === 'sup' ? id + '/' + arg : id); fitScroll();
@@ -224,7 +225,7 @@ async function load() {
   const my = ctl = new AbortController(); busy = true; drawSync();
   try {
     const d = await fetchSheet(Auth.token, my.signal); if (ctl !== my) return;
-    const first = !DATA; DATA = d; fetchedAt = new Date(); busy = false; document.body.classList.remove('out'); $('#banner').hidden = true; route(!first); drawSync(); loadBook(my);
+    const first = !DATA; DATA = d; fetchedAt = new Date(); busy = false; document.body.classList.remove('out'); $('#banner').hidden = true; route(!first); drawSync(); loadBook(my); loadContract(my);
   } catch (e) {
     if (ctl !== my) return; busy = false;
     if (e.status === 401) Auth.token = '';
