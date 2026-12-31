@@ -18,7 +18,7 @@ function contractPage() {
   const title = 'العقد وأمر الإسناد';
   if (!CLAUSES?.rows) { main.innerHTML = head(title, 'ملخص البنود') + (CLAUSES ? empty('الملخص مش متاح', CLAUSES.error) : empty('جاري التحميل…', 'ثواني وهيظهر هنا.')); return; }
   const st = UI.contract ||= { q: '' };
-  main.innerHTML = head(title, 'ملخص البنود بالرقم والصفحة. مكان كل مبلغ أو رقم حساب مكتوب XXXX.') + (CLAUSES.error ? `<p class="note">${esc(CLAUSES.error)} المعروض آخر نسخة اتسحبت.</p>` : '')
+  main.innerHTML = head(title, 'ملخص البنود بالرقم والصفحة. خاص بصاحب الحساب.') + (CLAUSES.error ? `<p class="note">${esc(CLAUSES.error)} المعروض آخر نسخة اتسحبت.</p>` : '')
     + `<div class="tools"><label class="grow"><span>بحث</span><input type="search" id="cq" value="${esc(st.q)}" placeholder="رقم بند أو كلمة زي غرامة أو مقايسة" autocomplete="off"></label></div><div id="cres"></div>`;
   const draw = () => { // من غير التاء المربوطة في الآخر، علشان «غرامة» تجيب «غرامات»
     const w = norm(st.q).split(' ').map(x => x.length > 3 ? x.replace(/ه$/, '') : x).filter(Boolean), docs = new Map();
